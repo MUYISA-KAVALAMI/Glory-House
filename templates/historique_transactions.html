@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block title %}Historique des Transactions{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mt-4 text-center text-primary"><i class="fas fa-exchange-alt me-2"></i> Historique des Transactions</h1>
+
+    <div class="card shadow-sm mt-4 border-primary">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres et Recherche</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="filterDateStart" class="form-label">Date début</label>
+                    <input type="date" class="form-control" id="filterDateStart">
+                </div>
+                <div class="col-md-3">
+                    <label for="filterDateEnd" class="form-label">Date fin</label>
+                    <input type="date" class="form-control" id="filterDateEnd">
+                </div>
+                <div class="col-md-3">
+                    <label for="filterFournisseur" class="form-label">Fournisseur</label>
+                    <input type="text" class="form-control" id="filterFournisseur" placeholder="Nom du fournisseur">
+                </div>
+                <div class="col-md-3 d-flex justify-content-end">
+                    <button type="button" id="resetFilters" class="btn btn-secondary me-2">
+                        <i class="fas fa-sync-alt me-1"></i> Réinitialiser
+                    </button>
+                    <button type="button" id="applyFilters" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i> Filtrer
+                    </button>
+                </div>
+                <div class="col-12 mt-3">
+                    <label for="globalSearch" class="form-label">Recherche globale dans le tableau</label>
+                    <input type="text" class="form-control" id="globalSearch" placeholder="Rechercher par n'importe quel mot-clé...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mt-4 border-success">
+        <div class="card-header bg-success text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Liste des Transactions</h5>
+                <span class="badge bg-light text-dark" id="transactionCount">{{ transactions|length }} transaction(s)</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Fournisseur</th>
+                            <th class="text-end">Poids (T)</th>
+                            <th class="text-end">Densité</th>
+                            <th class="text-end">Prix Bourse</th>
+                            <th class="text-end">Prix Unitaire</th>
+                            <th class="text-end">Montant ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTableBody">
+                        {% for transaction, facture in transactions %}
+                        <tr data-date="{{ facture.date.strftime('%Y-%m-%d') }}"
+                            data-fournisseur="{{ facture.fournisseur|lower }}">
+                            <td>{{ facture.date.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td>{{ facture.fournisseur }}</td>
+                            <td class="text-end" data-poids="{{ "%.2f"|format(transaction.poid) }}">{{ "%.2f"|format(transaction.poid) }}</td>
+                            <td class="text-end" data-densite="{{ "%.1f"|format(transaction.densite) }}">{{ "%.1f"|format(transaction.densite) }}%</td>
+                            <td class="text-end" data-bourse="{{ "%.0f"|format(transaction.bourse) }}">${{ "%.0f"|format(transaction.bourse) }}</td>
+                            <td class="text-end" data-prix-unitaire="{{ "%.2f"|format(transaction.prix_unitaire) }}">${{ "%.2f"|format(transaction.prix_unitaire) }}</td>
+                            <td class="text-end" data-montant="{{ "%.1f"|format(transaction.montant) }}">${{ "%.1f"|format(transaction.montant) }}</td>
+                        </tr>
+                        {% else %}
+                        <tr id="noTransactionsRow">
+                            <td colspan="7" class="text-center py-4">
+                                <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+                                <p class="mb-0 fs-5 text-muted">Aucune transaction trouvée pour les critères sélectionnés.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row mt-4 g-3">
+                <div class="col-md-3">
+                    <div class="card text-white bg-info">
+                        <div class="card-body text-center">
+                            <h5 class="card-title"><i class="fas fa-weight-hanging me-2"></i>Poids Total (T)</h5>
+                            <h3 id="totalWeight">0.00</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-primary">
+                        <div class="card-body text-center">
+                            <h5 class="card-title"><i class="fas fa-percentage me-2"></i>Densité Moyenne (%)</h5>
+                            <h3 id="avgDensity">0.00</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-white bg-warning">
+                        <div class="card-body text-center">
+                            <h5 class="card-title"><i class="fas fa-balance-scale me-2"></i>Moy. Pondérée Bourse ($)</h5>
+                            <h3 id="avgBourse">$0.00</h3>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card text-white bg-success">
+                        <div class="card-body text-center">
+                            <h5 class="card-title"><i class="fas fa-dollar-sign me-2"></i>Montant Total ($)</h5>
+                            <h3 id="totalAmount">$0.00</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const dateStart = document.getElementById('filterDateStart');
+        const dateEnd = document.getElementById('filterDateEnd');
+        const fournisseurFilter = document.getElementById('filterFournisseur');
+        const globalSearch = document.getElementById('globalSearch');
+        const resetBtn = document.getElementById('resetFilters');
+        const applyBtn = document.getElementById('applyFilters');
+        const tableBody = document.getElementById('transactionsTableBody');
+        const rows = Array.from(tableBody.querySelectorAll('tr[data-date]'));
+        const noTransactionsRow = document.getElementById('noTransactionsRow');
+
+        const transactionCount = document.getElementById('transactionCount');
+        const totalWeight = document.getElementById('totalWeight');
+        const avgDensity = document.getElementById('avgDensity');
+        const totalAmount = document.getElementById('totalAmount');
+        const avgBourse = document.getElementById('avgBourse');
+
+        function setDefaultDates() {
+            const today = new Date().toISOString().split("T")[0];
+            dateStart.value = today;
+            dateEnd.value = today;
+        }
+
+        function applyFilters() {
+            const startDate = dateStart.value;
+            const endDate = dateEnd.value;
+            const fournisseur = fournisseurFilter.value.toLowerCase();
+            const searchTerm = globalSearch.value.toLowerCase();
+
+            let totalPoids = 0;
+            let totalMontant = 0;
+            let totalDensityWeighted = 0;
+            let totalBourseWeighted = 0;
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const rowDate = row.getAttribute('data-date');
+                const rowFournisseur = row.getAttribute('data-fournisseur');
+                
+                const poids = parseFloat(row.querySelector('td[data-poids]').textContent);
+                const densite = parseFloat(row.querySelector('td[data-densite]').textContent);
+                const bourse = parseFloat(row.querySelector('td[data-bourse]').textContent.replace('$', ''));
+                const montant = parseFloat(row.querySelector('td[data-montant]').textContent.replace('$', ''));
+
+                const matchesDate = (!startDate || rowDate >= startDate) &&
+                                    (!endDate || rowDate <= endDate);
+                const matchesFournisseur = !fournisseur || rowFournisseur.includes(fournisseur);
+                const rowTextContent = row.textContent.toLowerCase();
+                const matchesGlobalSearch = !searchTerm || rowTextContent.includes(searchTerm);
+                
+                if (matchesDate && matchesFournisseur && matchesGlobalSearch) {
+                    row.style.display = '';
+                    visibleCount++;
+                    totalPoids += poids;
+                    totalDensityWeighted += densite * poids;
+                    totalBourseWeighted += bourse * poids;
+                    totalMontant += montant;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            transactionCount.textContent = `${visibleCount} transaction(s)`;
+            totalWeight.textContent = `${totalPoids.toFixed(2)}`;
+            avgDensity.textContent = totalPoids > 0 ? `${(totalDensityWeighted / totalPoids).toFixed(2)}` : `0.00`;
+            totalAmount.textContent = `$${totalMontant.toFixed(2)}`;
+            avgBourse.textContent = totalPoids > 0 ? `$${(totalBourseWeighted / totalPoids).toFixed(2)}` : `$0.00`;
+
+            if (noTransactionsRow) {
+                if (visibleCount === 0) {
+                    noTransactionsRow.style.display = '';
+                } else {
+                    noTransactionsRow.style.display = 'none';
+                }
+            }
+        }
+
+        function resetFilters() {
+            fournisseurFilter.value = '';
+            globalSearch.value = '';
+            setDefaultDates();
+            applyFilters();
+        }
+
+        applyBtn.addEventListener('click', applyFilters);
+        resetBtn.addEventListener('click', resetFilters);
+
+        [dateStart, dateEnd, fournisseurFilter].forEach(el => {
+            el.addEventListener('change', applyFilters);
+        });
+        globalSearch.addEventListener('keyup', applyFilters);
+
+        setDefaultDates();
+        applyFilters();
+    });
+</script>
+
+<style>
+    .table th {
+        background-color: #343a40;
+        color: white;
+    }
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .card-header {
+        font-weight: 500;
+    }
+    .badge {
+        font-size: 0.9rem;
+    }
+    #transactionsTableBody tr:hover {
+        background-color: #f8f9fa;
+    }
+    #noTransactionsRow {
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+    
+    /* Styles améliorés pour la lisibilité des colonnes de prix */
+    .table td.text-end {
+        min-width: 120px;
+        font-family: 'Courier New', monospace;
+        font-weight: 600;
+        font-size: 0.95rem;
+        padding: 0.75rem 0.5rem;
+    }
+    
+    /* Colonnes spécifiques pour les montants */
+    td[data-prix-unitaire],
+    td[data-montant],
+    td[data-bourse] {
+        background-color: rgba(40, 167, 69, 0.05);
+        color: #198754;
+    }
+    
+    /* Style pour les nombres très longs */
+    .table td.text-end {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 150px;
+    }
+    
+    /* Tooltip pour afficher le montant complet au survol */
+    td[data-prix-unitaire]:hover::after,
+    td[data-montant]:hover::after,
+    td[data-bourse]:hover::after {
+        content: attr(data-prix-unitaire) attr(data-montant) attr(data-bourse);
+        position: absolute;
+        background: hsl(0, 0%, 20%);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        z-index: 1000;
+        white-space: nowrap;
+    }
+    
+    /* Responsive design pour petits écrans */
+    @media (max-width: 768px) {
+        .table td.text-end {
+            min-width: 100px;
+            font-size: 0.85rem;
+            padding: 0.5rem 0.25rem;
+        }
+        
+        .table th.text-end {
+            min-width: 100px;
+            font-size: 0.8rem;
+        }
+    }
+</style>
+{% endblock %}

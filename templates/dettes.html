@@ -1,0 +1,930 @@
+{% extends "Base.html" %}
+
+{% block title %}Gestion des Dettes et Paiements{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Styles améliorés pour les cartes */
+    .card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        transform: translateY(-2px);
+    }
+    
+    .card-header {
+        border-radius: 10px 10px 0 0 !important;
+        padding: 1rem 1.5rem;
+    }
+    
+    /* Styles pour les tables */
+    .table-responsive {
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    
+    .table {
+        margin-bottom: 0;
+    }
+    
+    .table thead th {
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        letter-spacing: 0.5px;
+        border-bottom-width: 2px;
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(var(--bs-primary-rgb), 0.05);
+    }
+    
+    /* Badges améliorés */
+    .badge {
+        font-weight: 500;
+        padding: 0.35em 0.65em;
+    }
+    
+    /* Boutons d'action */
+    .btn-action {
+        width: 32px;
+        height: 32px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+    }
+    
+    /* Barre de filtrage */
+    .filter-bar {
+        background-color: var(--bs-light);
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+    }
+    
+    /* Styles pour les modals */
+    .modal-content {
+        border-radius: 12px;
+        overflow: hidden;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .card-header h5 {
+            font-size: 1.1rem;
+        }
+        
+        .btn-action {
+            margin-bottom: 0.3rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mt-4 text-center text-primary"><i class="fas fa-money-bill-wave me-2"></i> Gestion des Dettes et Paiements</h1>
+
+    {# Affichage des messages flash #}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+                    <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row mt-4 g-3">
+        {# Section pour ajouter une nouvelle dette #}
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i> Ajouter une Nouvelle Dette</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('routes.gestion_dettes') }}" method="POST" class="needs-validation" novalidate>
+                        <div class="mb-3">
+                            <label for="nom" class="form-label"><strong>Nom du Débiteur</strong></label>
+                            <input type="text" class="form-control" id="nom" name="nom" required>
+                            <div class="invalid-feedback">Veuillez entrer le nom du débiteur.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="montant" class="form-label"><strong>Montant de la Dette ($)</strong></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" class="form-control" id="montant" name="montant" min="0.01" required>
+                            </div>
+                            <div class="invalid-feedback">Veuillez entrer un montant valide.</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-2"></i> <strong>Enregistrer la Dette</strong>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {# Section pour les informations générales et les dernières actions #}
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-info">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i> Informations Générales</h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text"><strong>Total des dettes actives :</strong> <span class="badge bg-warning text-dark">${{ "%.2f"|format(solde) }}</span></p>
+                    {% if last_dette %}
+                        <p class="card-text"><strong>Dernière dette ajoutée :</strong> {{ last_dette.nom }} - ${{ "%.2f"|format(last_dette.montant) }} le {{ last_dette.date_octroi.strftime('%d/%m/%Y') }}</p>
+                    {% endif %}
+                    {% if last_paiement %}
+                        {% if last_paiement.dette %}
+                            <p class="card-text"><strong>Dernier paiement enregistré :</strong> ${{ "%.2f"|format(last_paiement.montant) }} pour {{ last_paiement.dette.nom }} le {{ last_paiement.date.strftime('%d/%m/%Y') }}</p>
+                        {% else %}
+                            <p class="card-text"><strong>Dernier paiement enregistré :</strong> ${{ "%.2f"|format(last_paiement.montant) }} le {{ last_paiement.date.strftime('%d/%m/%Y') }} (Dette associée introuvable)</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Bouton pour imprimer la dernière action (dette ou paiement) #}
+    {% if last_action_type and last_action_id %}
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <button type="button" class="btn btn-info" onclick="showReceiptModal('{{ last_action_type }}', {{ last_action_id }})">
+                <i class="fas fa-print me-2"></i> Imprimer le dernier reçu ({{ 'Dette' if last_action_type == 'dette' else 'Paiement' }} N°{{ last_action_id }})
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    {# Barre de filtrage pour les dettes #}
+    <div class="filter-bar mt-4">
+        <div class="row">
+            <div class="col-md-4 mb-2">
+                <label for="filterDetteNom" class="form-label">Filtrer par nom</label>
+                <input type="text" class="form-control" id="filterDetteNom" placeholder="Nom du débiteur">
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="filterDetteStatut" class="form-label">Filtrer par statut</label>
+                <select class="form-select" id="filterDetteStatut">
+                    <option value="">Tous</option>
+                    <option value="en_cours">En cours</option>
+                    <option value="rembourse">Remboursé</option>
+                </select>
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="filterDetteMontant" class="form-label">Filtrer par montant</label>
+                <select class="form-select" id="filterDetteMontant">
+                    <option value="">Tous</option>
+                    <option value="0-100">0 - 100 $</option>
+                    <option value="100-500">100 - 500 $</option>
+                    <option value="500-1000">500 - 1000 $</option>
+                    <option value="1000+">1000 $ et plus</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    {# Tableau des dettes existantes #}
+    <div class="card shadow-sm border-secondary mt-2">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list me-2"></i> Liste des Dettes</h5>
+            <span class="badge bg-light text-dark">{{ dettes|length }} dette(s)</span>
+        </div>
+        <div class="card-body">
+            {% if dettes %}
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm" id="dettesTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th><strong>Nom Débiteur</strong></th>
+                                <th><strong>Montant Total</strong></th>
+                                <th><strong>Montant Remboursé</strong></th>
+                                <th><strong>Solde Dû</strong></th>
+                                <th><strong>Statut</strong></th>
+                                <th><strong>Date Octroi</strong></th>
+                                <th class="text-center"><strong>Actions</strong></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dette in dettes %}
+                            <tr class="{{ 'table-success' if dette.rembourse else 'table-danger' }}" 
+                                data-nom="{{ dette.nom|lower }}"
+                                data-statut="{{ 'rembourse' if dette.rembourse else 'en_cours' }}"
+                                data-montant="{{ dette.montant }}">
+                                <td>{{ dette.nom }}</td>
+                                <td>${{ "%.2f"|format(dette.montant) }}</td>
+                                <td>${{ "%.2f"|format(dette.montant_rembourse) }}</td>
+                                <td>${{ "%.2f"|format(dette.montant - dette.montant_rembourse) }}</td>
+                                <td>
+                                    {% if dette.rembourse %}
+                                        <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i> Remboursée</span>
+                                    {% else %}
+                                        <span class="badge bg-danger"><i class="fas fa-hourglass-half me-1"></i> En Cours</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ dette.date_octroi.strftime('%d/%m/%Y') }}</td>
+                                <td class="text-center">
+                                    {% if not dette.rembourse %}
+                                        <button type="button" class="btn btn-sm btn-info btn-action me-1"
+                                                data-bs-toggle="modal" data-bs-target="#payerDetteModal"
+                                                data-dette-id="{{ dette.id }}"
+                                                data-dette-nom="{{ dette.nom }}"
+                                                data-dette-solde="{{ "%.2f"|format(dette.montant - dette.montant_rembourse) }}"
+                                                title="Enregistrer un paiement">
+                                            <i class="fas fa-hand-holding-usd"></i> 
+                                        </button>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-sm btn-primary btn-action" 
+                                            onclick="showReceiptModal('dette', {{ dette.id }})"
+                                            title="Imprimer le reçu">
+                                        <i class="fas fa-print"></i> 
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-warning btn-action me-1"
+        data-bs-toggle="modal" data-bs-target="#modifierDetteModal"
+        data-dette-id="{{ dette.id }}"
+        data-dette-nom="{{ dette.nom }}"
+        data-dette-montant="{{ dette.montant }}"
+        title="Modifier la dette">
+    <i class="fas fa-edit"></i>
+</button>
+                                    <button type="button" class="btn btn-sm btn-warning btn-action me-1"
+                                        data-bs-toggle="modal" data-bs-target="#augmenterDetteModal"
+                                        data-dette-id="{{ dette.id }}"
+                                        data-dette-nom="{{ dette.nom }}"
+                                        title="Augmenter la dette">
+                                        <i class="fas fa-plus-circle"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center py-4">
+                    <i class="fas fa-money-bill-alt fa-2x mb-3"></i>
+                    <p class="mb-0"><strong>Aucune dette enregistrée pour le moment.</strong></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# Barre de filtrage pour les paiements #}
+    <div class="filter-bar mt-4">
+        <div class="row">
+            <div class="col-md-4 mb-2">
+                <label for="filterPaiementNom" class="form-label">Filtrer par nom</label>
+                <input type="text" class="form-control" id="filterPaiementNom" placeholder="Nom du débiteur">
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="filterPaiementDate" class="form-label">Filtrer par date</label>
+                <select class="form-select" id="filterPaiementDate">
+                    <option value="">Toutes</option>
+                    <option value="today">Aujourd'hui</option>
+                    <option value="week">Cette semaine</option>
+                    <option value="month">Ce mois</option>
+                </select>
+            </div>
+            <div class="col-md-4 mb-2">
+                <label for="filterPaiementMontant" class="form-label">Filtrer par montant</label>
+                <select class="form-select" id="filterPaiementMontant">
+                    <option value="">Tous</option>
+                    <option value="0-100">0 - 100 $</option>
+                    <option value="100-500">100 - 500 $</option>
+                    <option value="500-1000">500 - 1000 $</option>
+                    <option value="1000+">1000 $ et plus</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    {# Tableau des paiements existants #}
+    <div class="card shadow-sm border-secondary mt-2">
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-receipt me-2"></i> Historique des Paiements</h5>
+            <span class="badge bg-light text-dark">{{ paiements|length }} paiement(s)</span>
+        </div>
+        <div class="card-body">
+            {% if paiements %}
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm" id="paiementsTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th><strong>Dette Ref.</strong></th>
+                                <th><strong>Type</strong></th>
+                                <th><strong>Nom Débiteur</strong></th>
+                                <th><strong>Montant</strong></th>
+                                <th><strong>Nouveau solde</strong></th>
+                                <th><strong>Date</strong></th>
+                                <th class="text-center"><strong>Actions</strong></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for paiement in paiements %}
+                            <tr data-nom="{{ paiement.dette.nom|lower if paiement.dette else '' }}"
+                                data-date="{{ paiement.date.strftime('%Y-%m-%d') }}"
+                                data-montant="{{ paiement.montant }}">
+                                <td>
+                                    {% if paiement.dette %}
+                                        {{ paiement.dette.nom }}-{{ paiement.dette.date_octroi.strftime('%d/%m/%Y') }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if paiement.montant > 0 %}
+                                        <span class="badge bg-success"><i class="fas fa-arrow-down me-1"></i> Paiement</span>
+                                    {% else %}
+                                        <span class="badge bg-warning"><i class="fas fa-arrow-up me-1"></i> Augmentation</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ paiement.dette.nom if paiement.dette else 'N/A' }}</td>
+                                <td>
+                                    ${{ "%.2f"|format(paiement.montant if paiement.montant > 0 else -paiement.montant) }}
+                                </td>
+                                <td>
+                                    {% if paiement.dette %}
+                                        ${{ "%.2f"|format(paiement.dette.montant - paiement.dette.montant_rembourse) }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td>{{ paiement.date.strftime('%d/%m/%Y %H:%M') }}</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-primary btn-action" 
+                                            onclick="showReceiptModal('paiement', {{ paiement.id }})"
+                                            title="Imprimer le reçu">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-warning btn-action me-1"
+        data-bs-toggle="modal" data-bs-target="#modifierPaiementModal"
+        data-paiement-id="{{ paiement.id }}"
+        data-paiement-montant="{{ paiement.montant if paiement.montant > 0 else -paiement.montant }}"
+        title="Modifier le paiement">
+    <i class="fas fa-edit"></i>
+</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center py-4">
+             m       <i class="fas fa-receipt fa-2x mb-3"></i>
+                    <p class="mb-0"><strong>Aucun paiement enregistré pour le moment.</strong></p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+
+    {# Modal pour augmenter une dette #}
+<div class="modal fade" id="augmenterDetteModal" tabindex="-1" aria-labelledby="augmenterDetteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title" id="augmenterDetteModalLabel"><i class="fas fa-plus-circle me-2"></i> Augmenter la Dette</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="augmenterDetteForm" method="POST" action="/dettes/augmenter">
+                <div class="modal-body">
+                    <p>Augmentation de la dette pour : <strong id="detteNomModalAugmenter"></strong></p>
+                    <div class="mb-3">
+                        <label for="montant_augmentation" class="form-label"><strong>Montant à ajouter ($)</strong></label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" class="form-control" id="montant_augmentation" name="montant" min="0.01" required>
+                        </div>
+                        <div class="invalid-feedback">Veuillez entrer un montant valide.</div>
+                    </div>
+                    <input type="hidden" id="dette_id_augmenter" name="dette_id">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning"><i class="fas fa-plus me-2"></i> Confirmer l'augmentation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+    {# Modal pour enregistrer un paiement #}
+    <div class="modal fade" id="payerDetteModal" tabindex="-1" aria-labelledby="payerDetteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title" id="payerDetteModalLabel"><i class="fas fa-hand-holding-usd me-2"></i> Enregistrer un Paiement</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="payerDetteForm" method="POST">
+                    <div class="modal-body">
+                        <p>Enregistrement d'un paiement pour : <strong id="detteNomModal"></strong></p>
+                        <p>Solde dû actuel : <strong id="detteSoldeModal"></strong></p>
+                        <div class="mb-3">
+                            <label for="montant_paye" class="form-label"><strong>Montant du Paiement ($)</strong></label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" step="0.01" class="form-control" id="montant_paye" name="montant" min="0.01" required>
+                            </div>
+                            <div class="invalid-feedback">Veuillez entrer le montant du paiement.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-info"><i class="fas fa-check me-2"></i> Confirmer le Paiement</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {# Modal pour afficher les reçus #}
+    <div class="modal fade" id="receiptModal" tabindex="-1" aria-labelledby="receiptModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 80mm;">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="receiptModalLabel"><i class="fas fa-receipt me-2"></i> Votre Reçu</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div id="receipt_content_thermal" class="receipt-thermal px-3 py-2" style="font-family: 'Courier New', monospace; font-size: 11px;">
+                        <div class="text-center p-5">Chargement du reçu...</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" onclick="imprimerReceiptModal()">
+                        <i class="fas fa-print me-2"></i> Imprimer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Modal d'erreur #}
+    <div class="modal fade" id="errorAlertModal" tabindex="-1" aria-labelledby="errorAlertModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="errorAlertModalLabel">Erreur</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="errorAlertModalBody">
+                    {# Le message d'erreur sera injecté ici par JS #}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Modal pour modifier une dette #}
+<div class="modal fade" id="modifierDetteModal" tabindex="-1" aria-labelledby="modifierDetteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title" id="modifierDetteModalLabel"><i class="fas fa-edit me-2"></i> Modifier la Dette</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="modifierDetteForm" method="POST" action="/dettes/modifier">
+                <div class="modal-body">
+                    <input type="hidden" id="dette_id_modifier" name="dette_id">
+                    <div class="mb-3">
+                        <label for="nouveau_nom" class="form-label"><strong>Nom du Débiteur</strong></label>
+                        <input type="text" class="form-control" id="nouveau_nom" name="nouveau_nom" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="nouveau_montant" class="form-label"><strong>Nouveau Montant Total ($)</strong></label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" class="form-control" id="nouveau_montant" name="nouveau_montant" min="0.01" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning"><i class="fas fa-save me-2"></i> Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{# Modal pour modifier un paiement #}
+<div class="modal fade" id="modifierPaiementModal" tabindex="-1" aria-labelledby="modifierPaiementModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="modifierPaiementModalLabel"><i class="fas fa-edit me-2"></i> Modifier le Paiement</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="modifierPaiementForm" method="POST" action="/dettes/modifier_paiement">
+                <div class="modal-body">
+                    <input type="hidden" id="paiement_id_modifier" name="paiement_id">
+                    <div class="mb-3">
+                        <label for="nouveau_montant_paiement" class="form-label"><strong>Nouveau Montant ($)</strong></label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" class="form-control" id="nouveau_montant_paiement" name="nouveau_montant_paiement" min="0.01" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-info"><i class="fas fa-save me-2"></i> Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Gère l'ouverture du modal de paiement et injecte les données de la dette
+        const payerDetteModal = document.getElementById('payerDetteModal');
+        payerDetteModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const detteId = button.getAttribute('data-dette-id');
+            const detteNom = button.getAttribute('data-dette-nom');
+            const detteSolde = button.getAttribute('data-dette-solde');
+
+            const modalTitle = payerDetteModal.querySelector('#detteNomModal');
+            const modalSolde = payerDetteModal.querySelector('#detteSoldeModal');
+            const form = payerDetteModal.querySelector('#payerDetteForm');
+            const montantPayeInput = payerDetteModal.querySelector('#montant_paye');
+
+            modalTitle.textContent = detteNom;
+            modalSolde.textContent = `$${detteSolde}`;
+            form.action = `/dettes/paiement/${detteId}`;
+            montantPayeInput.value = '';
+            montantPayeInput.max = parseFloat(detteSolde);
+        });
+
+        // Affiche le modal de reçu si 'last_action_type' et 'last_action_id' sont disponibles après une soumission
+        {% if last_action_type and last_action_id %}
+            showReceiptModal('{{ last_action_type }}', {{ last_action_id }});
+        {% endif %}
+
+        // Filtrage des dettes
+        function filterDettes() {
+            const nomFilter = document.getElementById('filterDetteNom').value.toLowerCase();
+            const statutFilter = document.getElementById('filterDetteStatut').value;
+            const montantFilter = document.getElementById('filterDetteMontant').value;
+            
+            document.querySelectorAll('#dettesTable tbody tr').forEach(row => {
+                const nom = row.getAttribute('data-nom');
+                const statut = row.getAttribute('data-statut');
+                const montant = parseFloat(row.getAttribute('data-montant'));
+                
+                let nomMatch = nom.includes(nomFilter);
+                let statutMatch = statutFilter === '' || statut === statutFilter;
+                let montantMatch = true;
+                
+                if (montantFilter) {
+                    const [min, max] = montantFilter.split('-').map(Number);
+                    if (montantFilter.endsWith('+')) {
+                        montantMatch = montant >= parseFloat(montantFilter.replace('+', ''));
+                    } else {
+                        montantMatch = montant >= min && montant <= max;
+                    }
+                }
+                
+                row.style.display = nomMatch && statutMatch && montantMatch ? '' : 'none';
+            });
+        }
+        
+        // Filtrage des paiements
+        function filterPaiements() {
+            const nomFilter = document.getElementById('filterPaiementNom').value.toLowerCase();
+            const dateFilter = document.getElementById('filterPaiementDate').value;
+            const montantFilter = document.getElementById('filterPaiementMontant').value;
+            
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            document.querySelectorAll('#paiementsTable tbody tr').forEach(row => {
+                const nom = row.getAttribute('data-nom') || '';
+                const dateStr = row.getAttribute('data-date');
+                const paiementDate = new Date(dateStr);
+                const montant = parseFloat(row.getAttribute('data-montant'));
+                
+                let nomMatch = nom.includes(nomFilter);
+                let dateMatch = true;
+                let montantMatch = true;
+                
+                if (dateFilter) {
+                    if (dateFilter === 'today') {
+                        dateMatch = paiementDate.toDateString() === today.toDateString();
+                    } else if (dateFilter === 'week') {
+                        const weekStart = new Date(today);
+                        weekStart.setDate(today.getDate() - today.getDay());
+                        dateMatch = paiementDate >= weekStart;
+                    } else if (dateFilter === 'month') {
+                        dateMatch = paiementDate.getMonth() === today.getMonth() && 
+                                    paiementDate.getFullYear() === today.getFullYear();
+                    }
+                }
+                
+                if (montantFilter) {
+                    const [min, max] = montantFilter.split('-').map(Number);
+                    if (montantFilter.endsWith('+')) {
+                        montantMatch = montant >= parseFloat(montantFilter.replace('+', ''));
+                    } else {
+                        montantMatch = montant >= min && montant <= max;
+                    }
+                }
+                
+                row.style.display = nomMatch && dateMatch && montantMatch ? '' : 'none';
+            });
+        }
+        
+        // Écouteurs d'événements pour les filtres
+        document.getElementById('filterDetteNom').addEventListener('input', filterDettes);
+        document.getElementById('filterDetteStatut').addEventListener('change', filterDettes);
+        document.getElementById('filterDetteMontant').addEventListener('change', filterDettes);
+        
+        document.getElementById('filterPaiementNom').addEventListener('input', filterPaiements);
+        document.getElementById('filterPaiementDate').addEventListener('change', filterPaiements);
+        document.getElementById('filterPaiementMontant').addEventListener('change', filterPaiements);
+    });
+
+    // Fonction pour peupler le contenu du modal de reçu (dette ou paiement)
+    function populateReceiptModal(data) {
+        const receiptContentDiv = document.getElementById('receipt_content_thermal');
+        let htmlContent = '';
+        let title = '';
+
+        if (data.type === 'dette') {
+            title = 'REÇU D\'OCTROI DE DETTE';
+            htmlContent = `
+                <div class="text-center mb-1" style="border-bottom: 2px solid #000; padding-bottom: 3px;">
+                    <h4 style="font-size: 14px; font-weight: bold; margin: 2px 0;"><strong>GLORY HOUSE</strong></h4>
+                </div>
+
+                <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+                    <p style="font-size: 12px; font-weight: bold; margin: 2px 0; text-align: center;">
+                        <strong>${title} N° ${String(data.id).padStart(5, '0')}</strong>
+                    </p>
+                    <p style="font-size: 11px; font-weight: bold; margin: 2px 0; text-align: center;">
+                        <strong>${data.date}</strong>
+                    </p>
+                </div>
+
+                <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+                    <p style="font-size: 12px; font-weight: bold; margin: 2px 0;"><strong>DÉBITEUR: ${data.nom_client}</strong></p>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin: 5px 0; font-size: 11px;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #000;">
+                            <th style="text-align: left; padding: 2px 0;"><strong>DESCRIPTION</strong></th>
+                            <th style="text-align: right; padding: 2px 0;"><strong>MONTANT</strong></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px dashed #CCC;">
+                            <td style="text-align: left; padding: 2px 0;"><strong>Montant Octroyé</strong></td>
+                            <td style="text-align: right; padding: 2px 0;"><strong>$${data.montant_total.toFixed(2)}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div style="border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 5px 0; margin-top: 5px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: bold;">
+                        <span><strong>SOLDE DÛ:</strong></span>
+                        <span><strong>$${data.solde_du.toFixed(2)}</strong></span>
+                    </div>
+                </div>
+
+                <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+                    <p style="font-size: 11px; font-weight: bold; margin: 2px 0;"><strong>MONTANT EN LETTRES:</strong></p>
+                    <p style="font-size: 10px; font-weight: bold; margin: 2px 0;"><strong><em>${data.montant_lettres}</em></strong></p>
+                </div>
+            `;
+        } else if (data.type === 'paiement') {
+    title = data.operation_type === 'paiement' ? 'REÇU DE PAIEMENT DE DETTE' : 'REÇU D\'AUGMENTATION DE DETTE';
+    htmlContent = `
+        <div class="text-center mb-1" style="border-bottom: 2px solid #000; padding-bottom: 3px;">
+            <h4 style="font-size: 14px; font-weight: bold; margin: 2px 0;"><strong>GLORY HOUSE</strong></h4>
+        </div>
+
+        <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+            <p style="font-size: 12px; font-weight: bold; margin: 2px 0; text-align: center;">
+                <strong>${title} N° ${String(data.id).padStart(5, '0')}</strong>
+            </p>
+            <p style="font-size: 11px; font-weight: bold; margin: 2px 0; text-align: center;">
+                <strong>${data.date}</strong>
+            </p>
+        </div>
+
+        <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+            <p style="font-size: 12px; font-weight: bold; margin: 2px 0;"><strong>DÉBITEUR: ${data.nom_client}</strong></p>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin: 5px 0; font-size: 11px;">
+            <thead>
+                <tr style="border-bottom: 2px solid #000;">
+                    <th style="text-align: left; padding: 2px 0;"><strong>DESCRIPTION</strong></th>
+                    <th style="text-align: right; padding: 2px 0;"><strong>MONTANT</strong></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="border-bottom: 1px dashed #CCC;">
+                    <td style="text-align: left; padding: 2px 0;"><strong>${data.description.toUpperCase()}</strong></td>
+                    <td style="text-align: right; padding: 2px 0;"><strong>$${data.montant_paye.toFixed(2)}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div style="border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 5px 0; margin-top: 5px;">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: bold;">
+                <span><strong>NOUVEAU SOLDE:</strong></span>
+                <span><strong>$${data.solde_restant_dette.toFixed(2)}</strong></span>
+            </div>
+        </div>
+
+        <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+            <p style="font-size: 11px; font-weight: bold; margin: 2px 0;"><strong>MONTANT EN LETTRES:</strong></p>
+            <p style="font-size: 10px; font-weight: bold; margin: 2px 0;"><strong><em>${data.montant_lettres}</em></strong></p>
+        </div>
+    `;
+}
+
+        htmlContent += `
+            ${data.qr_code ? `
+            <div style="text-align: center; margin: 5px 0;">
+                <img src="data:image/png;base64,${data.qr_code}" alt="QR Code" style="max-width: 60px; border: 1px solid #AAA;">
+            </div>
+            ` : ''}
+
+            <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 10px;">
+                <div style="width: 45%; text-align: center;">
+                    <div style="border-top: 1px solid #000; width: 80%; margin: 0 auto;"></div>
+                    <p style="margin-top: 3px; font-weight: bold;"><strong>CLIENT</strong></p>
+                </div>
+                <div style="width: 45%; text-align: center;">
+                    <div style="border-top: 1px solid #000; width: 80%; margin: 0 auto;"></div>
+                    <p style="margin-top: 3px; font-weight: bold;"><strong>GLORY HOUSE</strong></p>
+                </div>
+            </div>
+            <div class="text-center mt-3" style="font-size: 9px;">
+                <p>Merci de votre visite !</p>
+            </div>
+        `;
+
+        receiptContentDiv.innerHTML = htmlContent;
+        document.getElementById('receiptModalLabel').innerHTML = `<i class="fas fa-receipt me-2"></i> Votre Reçu - ${title}`;
+    }
+
+    // Fonction pour afficher un reçu spécifique via AJAX
+    async function showReceiptModal(type, id) {
+        try {
+            const response = await fetch(`/afficher_recu_dette_paiement/${type}/${id}`);
+            if (!response.ok) {
+                throw new Error(`Erreur HTTP: ${response.status}`);
+            }
+            const data = await response.json();
+            
+            populateReceiptModal(data); // Populer le modal avec les données reçues
+
+            var receiptModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+            receiptModal.show(); // Afficher le modal
+
+        } catch (error) {
+            console.error("Erreur lors du chargement du reçu :", error);
+            const errorModal = new bootstrap.Modal(document.getElementById('errorAlertModal'));
+            document.getElementById('errorAlertModalBody').textContent = "Impossible de charger le reçu. Veuillez réessayer.";
+            errorModal.show();
+        }
+    }
+
+    // Fonction d'impression du modal de reçu
+    function imprimerReceiptModal() {
+        const printContent = document.getElementById('receipt_content_thermal').cloneNode(true);
+
+        const printWindow = window.open('', '', 'width=800,height=600');
+        printWindow.document.write('<html><head><title>Reçu</title>');
+        printWindow.document.write('<style>');
+        printWindow.document.write(`
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+            body {
+                width: 72mm;
+                margin: 0 auto;
+                padding: 0;
+                font-family: 'Courier New', monospace;
+                font-size: 11px;
+                color: #000;
+            }
+            .receipt-thermal {
+                padding: 5mm;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 5px;
+                margin-bottom: 5px;
+            }
+            th, td {
+                padding: 2px 0;
+                text-align: left;
+                font-weight: bold;
+                border-bottom: none;
+            }
+            tr {
+                border-bottom: 1px dashed #CCC;
+            }
+            thead tr {
+                border-bottom: 2px solid #000 !important;
+            }
+            .text-center { text-align: center; }
+            .text-right { text-align: right; }
+            .text-left { text-align: left; }
+            .mb-1 { margin-bottom: 3px; }
+            .mt-1 { margin-top: 3px; }
+            .py-2 { padding-top: 5px; padding-bottom: 5px; }
+            strong { font-weight: bold; }
+            h4 { font-size: 14px; margin: 2px 0; }
+            p { margin: 2px 0; }
+            img { display: block; margin: 0 auto; }
+        `);
+        printWindow.document.write('</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(printContent.innerHTML);
+        printWindow.document.write('<script>window.onload = function() { window.print(); window.close(); };<\/script>');
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+    }// Gère l'ouverture du modal d'augmentation de dette
+const augmenterDetteModal = document.getElementById('augmenterDetteModal');
+augmenterDetteModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const detteId = button.getAttribute('data-dette-id');
+    const detteNom = button.getAttribute('data-dette-nom');
+    
+    const modalTitle = augmenterDetteModal.querySelector('#detteNomModalAugmenter');
+    const form = augmenterDetteModal.querySelector('#augmenterDetteForm');
+    const montantInput = augmenterDetteModal.querySelector('#montant_augmentation');
+    const detteIdInput = augmenterDetteModal.querySelector('#dette_id_augmenter');
+    
+    modalTitle.textContent = detteNom;
+    form.action = `/dettes/augmenter/${detteId}`;
+    montantInput.value = '';
+    detteIdInput.value = detteId;
+});
+// Gère l'ouverture du modal de modification de dette
+const modifierDetteModal = document.getElementById('modifierDetteModal');
+modifierDetteModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const detteId = button.getAttribute('data-dette-id');
+    const detteNom = button.getAttribute('data-dette-nom');
+    const detteMontant = button.getAttribute('data-dette-montant');
+
+    const modalTitle = modifierDetteModal.querySelector('#modifierDetteModalLabel');
+    const form = modifierDetteModal.querySelector('#modifierDetteForm');
+    const nomInput = modifierDetteModal.querySelector('#nouveau_nom');
+    const montantInput = modifierDetteModal.querySelector('#nouveau_montant');
+    const detteIdInput = modifierDetteModal.querySelector('#dette_id_modifier');
+
+    modalTitle.textContent = `Modifier la dette de ${detteNom}`;
+    nomInput.value = detteNom;
+    montantInput.value = detteMontant;
+    detteIdInput.value = detteId;
+});
+
+// Gère l'ouverture du modal de modification de paiement
+const modifierPaiementModal = document.getElementById('modifierPaiementModal');
+modifierPaiementModal.addEventListener('show.bs.modal', function (event) {
+    const button = event.relatedTarget;
+    const paiementId = button.getAttribute('data-paiement-id');
+    const paiementMontant = button.getAttribute('data-paiement-montant');
+
+    const modalTitle = modifierPaiementModal.querySelector('#modifierPaiementModalLabel');
+    const form = modifierPaiementModal.querySelector('#modifierPaiementForm');
+    const montantInput = modifierPaiementModal.querySelector('#nouveau_montant_paiement');
+    const paiementIdInput = modifierPaiementModal.querySelector('#paiement_id_modifier');
+
+    modalTitle.textContent = `Modifier le paiement N°${paiementId}`;
+    montantInput.value = paiementMontant;
+    paiementIdInput.value = paiementId;
+});
+
+</script>
+{% endblock %}

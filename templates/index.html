@@ -1,0 +1,825 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    /* Styles généraux améliorés */
+    .dashboard {
+        padding: 1.5rem;
+    }
+
+    /* Cartes de statistiques améliorées */
+    .stat-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        padding: 1.5rem;
+        height: 100%;
+        background-color: var(--bs-card-bg);
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-card .card-body {
+        flex-grow: 1;
+        padding: 0;
+    }
+
+    .stat-card i {
+        opacity: 0.2;
+        font-size: 2.8rem;
+        margin-left: 1rem;
+        transition: opacity 0.3s ease;
+    }
+
+    .stat-card:hover i {
+        opacity: 0.4;
+    }
+
+    .stat-card .card-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-card .card-subtitle {
+        font-size: 0.9rem;
+        color: var(--bs-secondary);
+        margin-bottom: 0.75rem;
+    }
+
+    .stat-card .evolution-text {
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        margin-top: 0.5rem;
+    }
+
+    .stat-card .evolution-text i {
+        font-size: 0.85rem;
+        margin-right: 0.25rem;
+        opacity: 1;
+    }
+
+    /* En-tête du tableau de bord */
+    .dashboard-header {
+        background-color: var(--bs-body-bg);
+        padding: 1.5rem;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+    }
+
+    .dashboard-header h1 {
+        font-weight: 700;
+        color: var(--bs-heading-color);
+        margin-bottom: 0.5rem;
+    }
+
+    .dashboard-header .lead {
+        color: var(--bs-secondary);
+    }
+
+    .quick-actions .btn {
+        min-width: 180px;
+        font-weight: 500;
+        border-radius: 8px;
+        padding: 0.5rem 1.25rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Cartes de liste améliorées */
+    .activity-card {
+        height: 100%;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        border: none;
+    }
+
+    .activity-card .card-header {
+        background-color: var(--bs-card-cap-bg);
+        border-bottom: 1px solid var(--bs-border-color);
+        padding: 1rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .activity-card .card-header h5 {
+        font-weight: 600;
+        margin-bottom: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .activity-card .card-header h5 i {
+        margin-right: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .activity-card .card-header .btn {
+        border-radius: 8px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.85rem;
+    }
+
+    /* Éléments de liste d'activité */
+    .activity-item {
+        transition: all 0.2s ease;
+        border-left: 3px solid transparent;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .activity-item:last-child {
+        border-bottom: none;
+    }
+
+    .activity-item:hover {
+        background-color: rgba(var(--bs-primary-rgb), 0.05);
+        border-left-color: var(--bs-primary);
+        transform: translateX(2px);
+    }
+
+    .activity-item h6 {
+        font-weight: 600;
+        margin-bottom: 0.25rem;
+        color: var(--bs-heading-color);
+    }
+
+    .activity-item .text-muted {
+        font-size: 0.85rem;
+    }
+
+    .activity-item .badge {
+        font-weight: 500;
+        padding: 0.35rem 0.65rem;
+        min-width: 70px;
+        text-align: center;
+        border-radius: 50px;
+    }
+
+    .activity-item .fa-chevron-right {
+        opacity: 0.5;
+        transition: opacity 0.2s ease;
+    }
+
+    .activity-item:hover .fa-chevron-right {
+        opacity: 1;
+    }
+
+    /* État vide amélioré */
+    .empty-state {
+        padding: 2.5rem;
+        text-align: center;
+        color: var(--bs-secondary);
+    }
+
+    .empty-state i {
+        opacity: 0.3;
+        margin-bottom: 1rem;
+        font-size: 3.5rem;
+        color: var(--bs-primary);
+    }
+
+    .empty-state p {
+        margin-bottom: 1.5rem;
+        font-size: 1rem;
+    }
+
+    .empty-state .btn {
+        border-radius: 8px;
+        padding: 0.5rem 1.25rem;
+        font-weight: 500;
+    }
+
+    /* Graphique amélioré */
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+        padding: 1rem;
+    }
+
+    .btn-group .btn {
+        border-radius: 8px !important;
+        margin-right: 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    /* Modal de facture amélioré */
+    #factureModal .modal-dialog {
+        max-width: 80mm;
+    }
+
+    #factureModal .modal-header {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    #factureModal .modal-footer {
+        border-top: none;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .stat-card {
+            padding: 1rem;
+        }
+
+        .stat-card i {
+            font-size: 2rem;
+        }
+
+        .stat-card .card-title {
+            font-size: 1.5rem;
+        }
+
+        .quick-actions .btn {
+            min-width: auto;
+            width: 100%;
+            margin-bottom: 0.5rem;
+        }
+
+        .activity-item {
+            padding: 0.75rem 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h1 class="mb-1">Bienvenue, {{ current_user.username }}!</h1>
+                <p class="lead text-muted">Tableau de bord - Activité récente</p>
+            </div>
+            <div class="quick-actions d-flex gap-2 flex-wrap">
+                {% if current_user.has_permission('gestion_transactions') %}
+                <button class="btn btn-primary" onclick="window.location.href='/transaction'" 
+                        data-bs-toggle="tooltip" title="Créer une nouvelle transaction">
+                    <i class="fas fa-plus me-2"></i> Nouvelle Transaction
+                </button>
+                {% endif %}
+                {% if current_user.has_permission('gestion_caisse') %}
+                <button class="btn btn-success" onclick="window.location.href='/gestion_caisse'" 
+                        data-bs-toggle="tooltip" title="Accéder à la gestion de caisse">
+                    <i class="fas fa-money-bill-wave me-2"></i> Caisse
+                </button>
+                {% endif %}
+                {% if current_user.has_permission('gestion_dettes') %}
+                <button class="btn btn-warning" onclick="window.location.href='/dettes'" 
+                        data-bs-toggle="tooltip" title="Gérer les dettes">
+                    <i class="fas fa-hand-holding-usd me-2"></i> Dettes
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="stats-summary mt-4">
+            <div class="row g-3">
+                {% if current_user.has_permission('voir_rapport_transaction') %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="stat-card card">
+                        <div class="card-body">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">Transactions aujourd'hui</h6>
+                                <h3 class="card-title text-primary">{{ transactions_aujourdhui|length }}</h3>
+                                {% if transactions_yesterday is not none %}
+                                    {% set evolution = 0 %}
+                                    {% if transactions_yesterday|length > 0 %}
+                                        {% set evolution = ((transactions_aujourdhui|length - transactions_yesterday|length) / transactions_yesterday|length * 100)|round(1) %}
+                                    {% else %}
+                                        {% if transactions_aujourdhui|length > 0 %}
+                                            {% set evolution = 100 %}
+                                        {% endif %}
+                                    {% endif %}
+
+                                    <small class="evolution-text text-muted">
+                                        {% if evolution >= 0 %}
+                                            <i class="fas fa-arrow-up text-success"></i>
+                                            <span class="text-success">{{ evolution|abs }}%</span>
+                                        {% else %}
+                                            <i class="fas fa-arrow-down text-danger"></i>
+                                            <span class="text-danger">{{ evolution|abs }}%</span>
+                                        {% endif %}
+                                        vs hier
+                                    </small>
+                                {% else %}
+                                    <small class="text-muted">Pas de données hier</small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <i class="fas fa-exchange-alt text-primary"></i>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if current_user.has_permission('voir_rapport_dettes') %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="stat-card card">
+                        <div class="card-body">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">Dettes actives</h6>
+                                <h3 class="card-title text-warning">{{ active_dettes|length }}</h3>
+                                {% set total_dettes_dues = (active_dettes|sum(attribute='montant') - active_dettes|sum(attribute='montant_rembourse'))|round(2) %}
+                                <small class="text-muted">Total dû: ${{ "%.2f"|format(total_dettes_dues) }}</small>
+                            </div>
+                        </div>
+                        <i class="fas fa-hand-holding-usd text-warning"></i>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if current_user.has_permission('voir_rapport_caisse') %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="stat-card card">
+                        <div class="card-body">
+                            <div>
+                                <h6 class="card-subtitle mb-2 text-muted">Solde caisse</h6>
+                                <h3 class="card-title text-success">${{ "%.2f"|format(solde_caisse) }}</h3>
+                                <small class="text-muted">Dernière maj: {{ derniere_maj_caisse.strftime('%H:%M') if derniere_maj_caisse else 'N/A' }}</small>
+                            </div>
+                        </div>
+                        <i class="fas fa-cash-register text-success"></i>
+                    </div>
+                </div>
+                {% endif %}
+                
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% if current_user.has_permission('voir_rapport_transaction') %}
+        <div class="col-lg-6">
+            <div class="card activity-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-history me-2"></i> Transactions récentes</h5>
+                    {% if current_user.has_permission('gestion_transactions') %}
+                    <a href="{{ url_for('routes.historique_transactions') }}" class="btn btn-sm btn-outline-primary">Voir tout</a>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_transactions %}
+                        <div class="list-group list-group-flush">
+                            {% for transaction, facture in recent_transactions %}
+                            <a href="#" class="list-group-item list-group-item-action activity-item" 
+                               onclick="showFactureModal({{ facture.id }}); return false;">
+                                <div class="d-flex flex-column align-items-start">
+                                    <h6 class="mb-1">{{ facture.fournisseur }}</h6>
+                                    <small class="text-muted">{{ facture.date.strftime('%d/%m/%Y %H:%M') }}</small>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-primary rounded-pill me-2">${{ "%.2f"|format(transaction.montant) }}</span>
+                                    <i class="fas fa-chevron-right text-muted"></i>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-exchange-alt"></i>
+                            <p>Aucune transaction récente</p>
+                            {% if current_user.has_permission('gestion_transactions') %}
+                            <a href="{{ url_for('routes.transaction') }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-1"></i> Créer une transaction
+                            </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if current_user.has_permission('voir_rapport_dettes') %}
+        <div class="col-lg-6">
+            <div class="card activity-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-exclamation-circle me-2"></i> Dettes actives</h5>
+                    {% if current_user.has_permission('gestion_dettes') %}
+                    <a href="{{ url_for('routes.gestion_dettes') }}" class="btn btn-sm btn-outline-warning">Voir tout</a>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    {% if active_dettes %}
+                        <div class="list-group list-group-flush">
+                            {% for dette in active_dettes %}
+                            <a href="{{ url_for('routes.gestion_dettes') }}" class="list-group-item list-group-item-action activity-item">
+                                <div class="d-flex flex-column align-items-start">
+                                    <h6 class="mb-1">{{ dette.nom }}</h6>
+                                    <small class="text-muted">Début: {{ dette.date_octroi.strftime('%d/%m/%Y') }}</small>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <span class="badge bg-warning rounded-pill me-2">${{ "%.2f"|format(dette.montant - dette.montant_rembourse) }}</span>
+                                    <span class="badge bg-{{ 'success' if dette.rembourse else 'danger' }}">
+                                        {{ 'Remboursé' if dette.rembourse else 'En cours' }}
+                                    </span>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-hand-holding-usd"></i>
+                            <p>Aucune dette active</p>
+                            {% if current_user.has_permission('gestion_dettes') %}
+                            <a href="{{ url_for('routes.gestion_dettes') }}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-plus me-1"></i> Ajouter une dette
+                            </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if current_user.has_permission('voir_rapport_transaction') or current_user.has_permission('voir_rapport_dettes') or current_user.has_permission('voir_rapport_caisse') %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card activity-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-line me-2"></i> Activité récente (7 jours)</h5>
+                    <div class="btn-group" role="group" aria-label="Filtre graphique">
+                        {% if current_user.has_permission('voir_rapport_transaction') %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary active" data-chart-filter="transactions">Transactions</button>
+                        {% endif %}
+                        {% if current_user.has_permission('voir_rapport_dettes') %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-chart-filter="dettes">Dettes</button>
+                        {% endif %}
+                        {% if current_user.has_permission('voir_rapport_caisse') %}
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-chart-filter="caisse">Caisse</button>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="modal fade" id="factureModal" tabindex="-1" aria-labelledby="factureModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="factureModalLabel"><i class="fas fa-receipt me-2"></i> Détails de la facture</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="facture_content_thermal" class="facture-thermal px-3 py-2" style="font-family: 'Courier New', monospace; font-size: 11px;">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <p class="mt-2">Chargement de la facture...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-primary" onclick="imprimerFactureModal()">
+                    <i class="fas fa-print me-2"></i> Imprimer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Fonction pour afficher une facture spécifique via AJAX
+    async function showFactureModal(factureId) {
+        try {
+            // Afficher un loader pendant le chargement
+            document.getElementById('facture_content_thermal').innerHTML = `
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                    <p class="mt-2">Chargement de la facture...</p>
+                </div>
+            `;
+            
+            // Afficher le modal
+            const modal = new bootstrap.Modal(document.getElementById('factureModal'));
+            modal.show();
+
+            const response = await fetch(`/afficher_facture/${factureId}`);
+            if (!response.ok) {
+                throw new Error(`Erreur HTTP: ${response.status}`);
+            }
+            const data = await response.json();
+            
+            populateFactureModal(data); // Populer le modal avec les données reçues
+
+        } catch (error) {
+            console.error("Erreur lors du chargement de la facture :", error);
+            // Afficher un message d'erreur dans le modal
+            document.getElementById('facture_content_thermal').innerHTML = `
+                <div class="alert alert-danger text-center py-4">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <p class="mb-0">Impossible de charger la facture. Veuillez réessayer.</p>
+                    <p class="mb-0 text-muted small">${error.message}</p>
+                </div>
+            `;
+        }
+    }
+
+    // Fonction pour peupler le contenu du modal de facture
+    function populateFactureModal(data) {
+        const factureContentDiv = document.getElementById('facture_content_thermal');
+        const factureObj = data.facture_obj;
+        const transactionsList = data.transactions_list;
+        const qrCode = data.qr_code;
+        const montantLettres = data.montant_lettres;
+
+        let transactionsHtml = '';
+        transactionsList.forEach(item => {
+            transactionsHtml += `
+                <tr>
+                    <td style="text-align: left; padding: 4px 6px; border: 1px solid #000;"><strong>${item.poid.toFixed(2)}T</strong></td>
+                    <td style="text-align: center; padding: 4px 6px; border: 1px solid #000;"><strong>${item.densite.toFixed(1)}%</strong></td>
+                    <td style="text-align: right; padding: 4px 6px; border: 1px solid #000;"><strong>$${item.bourse.toFixed(0)}</strong></td>
+                    <td style="text-align: right; padding: 4px 6px; border: 1px solid #000;"><strong>$${item.prix_unitaire.toFixed(2)}</strong></td>
+                    <td style="text-align: right; padding: 4px 6px; border: 1px solid #000;"><strong>$${item.montant.toFixed(1)}</strong></td>
+                </tr>
+            `;
+        });
+
+        factureContentDiv.innerHTML = `
+            <div class="text-center mb-1" style="border-bottom: 2px solid #000; padding-bottom: 3px;">
+                <h4 style="font-size: 14px; font-weight: bold; margin: 2px 0;"><strong>GLORY HOUSE</strong></h4>
+            </div>
+
+            <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+                <p style="font-size: 12px; font-weight: bold; margin: 2px 0; text-align: center;">
+                    <strong>FACTURE N° ${String(factureObj.id).padStart(5, '0')}</strong>
+                </p>
+                <p style="font-size: 11px; font-weight: bold; margin: 2px 0; text-align: center;">
+                    <strong>${factureObj.date}</strong>
+                </p>
+            </div>
+
+            <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+                <p style="font-size: 12px; font-weight: bold; margin: 2px 0;"><strong>CLIENT: ${factureObj.fournisseur}</strong></p>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; margin: 5px 0; font-size: 11px; border: 1px solid #000;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #000;">
+                        <th style="text-align: left; padding: 4px 6px; border: 1px solid #000;"><strong>POIDS</strong></th>
+                        <th style="text-align: center; padding: 4px 6px; border: 1px solid #000;"><strong>DENSITÉ</strong></th>
+                        <th style="text-align: right; padding: 4px 6px; border: 1px solid #000;"><strong>BOURSE</strong></th>
+                        <th style="text-align: right; padding: 4px 6px; border: 1px solid #000;"><strong>PU</strong></th>
+                        <th style="text-align: right; padding: 4px 6px; border: 1px solid #000;"><strong>PT</strong></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${transactionsHtml}
+                </tbody>
+            </table>
+
+            <div style="border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 5px 0; margin-top: 5px;">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: bold;">
+                    <span><strong>TOTAL:</strong></span>
+                    <span><strong>$${factureObj.cash.toFixed(1)}</strong></span>
+                </div>
+            </div>
+
+            <div style="border-bottom: 1px solid #000; padding: 5px 0;">
+                <p style="font-size: 11px; font-weight: bold; margin: 2px 0;"><strong>MONTANT EN LETTRES:</strong></p>
+                <p style="font-size: 10px; font-weight: bold; margin: 2px 0;"><strong><em>${montantLettres}</em></strong></p>
+            </div>
+
+            ${qrCode ? `
+            <div style="text-align: center; margin: 5px 0;">
+                <img src="data:image/png;base64,${qrCode}" alt="QR Code" style="max-width: 60px; border: 1px solid #AAA;">
+            </div>
+            ` : ''}
+
+                    <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 10px;">
+                <div style="width: 45%; text-align: center;">
+                    <div style="border-top: 1px solid #000; width: 80%; margin: 0 auto;"></div>
+                    <p style="margin-top: 3px; font-weight: bold;"><strong>CLIENT</strong></p>
+                </div>
+                    <div style="width: 45%; text-align: center;">
+                    <div style="border-top: 1px solid #000; width: 80%; margin: 0 auto;"></div>
+                    <p style="margin-top: 3px; font-weight: bold;"><strong>GLORY HOUSE</strong></p>
+                </div>
+            </div>
+            <div class="text-center mt-3" style="font-size: 9px;">
+                <p>Merci de votre visite !</p>
+            </div>
+        `;
+    }
+
+    // Fonction d'impression du modal de facture
+    function imprimerFactureModal() {
+        const printContent = document.getElementById('facture_content_thermal').cloneNode(true);
+
+        const printWindow = window.open('', '', 'width=800,height=600');
+        printWindow.document.write('<html><head><title>Facture</title>');
+        printWindow.document.write('<style>');
+        printWindow.document.write(`
+            @page {
+                size: 80mm auto;
+                margin: 0;
+            }
+            body {
+                width: 72mm;
+                margin: 0 auto;
+                padding: 0;
+                font-family: 'Courier New', monospace;
+                font-size: 11px;
+                color: #000;
+            }
+            .facture-thermal {
+                padding: 5mm;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 5px;
+                margin-bottom: 5px;
+                border: 1px solid #000; /* Bordure autour du tableau entier */
+            }
+            th, td {
+                padding: 4px 6px; /* Ajout de padding horizontal et vertical pour une meilleure esthétique */
+                text-align: left;
+                font-weight: bold;
+                border: 1px solid #000; /* Bordures claires pour chaque cellule */
+            }
+            /* Suppression des bordures de ligne spécifiques car les bordures de cellules gèrent la séparation */
+            /* tr { border-bottom: none; } */
+            thead tr {
+                border-bottom: 2px solid #000; /* Garde une ligne plus épaisse sous l'en-tête */
+            }
+            .text-center { text-align: center; }
+            .text-right { text-align: right; }
+            .text-left { text-align: left; }
+            .mb-1 { margin-bottom: 3px; }
+            .mt-1 { margin-top: 3px; }
+            .py-2 { padding-top: 5px; padding-bottom: 5px; }
+            strong { font-weight: bold; }
+            h4 { font-size: 14px; margin: 2px 0; }
+            p { margin: 2px 0; }
+            img { display: block; margin: 0 auto; }
+        `);
+        printWindow.document.write('</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(printContent.innerHTML);
+        printWindow.document.write('<script>window.onload = function() { window.print(); window.close(); };<\/script>');
+        printWindow.document.close();
+    }
+
+    // Initialisation du graphique
+    document.addEventListener('DOMContentLoaded', function() {
+        const chartEl = document.getElementById('activityChart');
+        let activityChart;
+
+        if (chartEl) {
+            const ctx = chartEl.getContext('2d');
+            
+            // Données statiques pour le graphique (à remplacer par des données dynamiques)
+            const chartData = {
+                transactions: [1200, 1900, 1500, 2000, 1800, 2200, 1700],
+                dettes: [800, 1200, 900, 1100, 1500, 1300, 1000],
+                caisse: [5000, 4500, 4800, 5200, 4900, 5300, 5100]
+            };
+
+            const labels = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+
+            activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {% if current_user.has_permission('voir_rapport_transaction') %}
+                        {
+                            label: 'Transactions ($)',
+                            data: chartData.transactions,
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                            tension: 0.3,
+                            fill: true,
+                            hidden: false
+                        },
+                        {% endif %}
+                        {% if current_user.has_permission('voir_rapport_dettes') %}
+                        {
+                            label: 'Dettes ($)',
+                            data: chartData.dettes,
+                            borderColor: 'rgba(255, 159, 64, 1)',
+                            backgroundColor: 'rgba(255, 159, 64, 0.2)',
+                            tension: 0.3,
+                            fill: true,
+                            hidden: true
+                        },
+                        {% endif %}
+                        {% if current_user.has_permission('voir_rapport_caisse') %}
+                        {
+                            label: 'Caisse ($)',
+                            data: chartData.caisse,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                            tension: 0.3,
+                            fill: true,
+                            hidden: true
+                        }
+                        {% endif %}
+                    ].filter(Boolean)
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '$';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gestion des boutons de filtre du graphique
+            document.querySelectorAll('.btn-group .btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.btn-group .btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const filterType = this.getAttribute('data-chart-filter');
+
+                    activityChart.data.datasets.forEach(dataset => {
+                        dataset.hidden = true;
+                    });
+
+                    activityChart.data.datasets.forEach(dataset => {
+                        if (dataset.label.toLowerCase().includes(filterType)) {
+                            dataset.hidden = false;
+                        }
+                    });
+                    activityChart.update();
+                });
+            });
+
+            // Simuler un clic sur le premier bouton actif
+            const initialActiveButton = document.querySelector('.btn-group .btn.active');
+            if (initialActiveButton) {
+                initialActiveButton.click();
+            }
+        }
+
+        // Initialiser les tooltips Bootstrap
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl, {
+                trigger: 'hover focus'
+            });
+        });
+    });
+</script>
+{% endblock %}

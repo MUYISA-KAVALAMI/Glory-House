@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Modifier Facture{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mt-4 text-primary"><i class="fas fa-edit me-2"></i>Modifier Facture FAC-{{ facture.id|string|rjust(5, '0') }}</h1>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informations de la Facture</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" id="factureForm">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="fournisseur" class="form-label">Client</label>
+                        <input type="text" class="form-control" id="fournisseur" name="fournisseur" 
+                               value="{{ facture.fournisseur }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Date originale</label>
+                        <input type="text" class="form-control" value="{{ facture.date.strftime('%d/%m/%Y %H:%M') }}" readonly>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-light">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Transactions</h5>
+                <button type="button" class="btn btn-sm btn-primary" id="addTransaction">
+                    <i class="fas fa-plus me-1"></i> Ajouter
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="transactionsContainer">
+                {% for transaction in transactions %}
+                <div class="transaction-item mb-3 p-3 border rounded">
+                    <div class="row g-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Poids (T)</label>
+                            <input type="number" step="0.01" class="form-control" name="poid[]" 
+                                   value="{{ transaction.poid }}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Densité (%)</label>
+                            <input type="number" step="0.1" class="form-control" name="densite[]" 
+                                   value="{{ transaction.densite }}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Bourse ($)</label>
+                            <input type="number" step="0.01" class="form-control" name="bourse[]" 
+                                   value="{{ transaction.bourse }}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Bonus ($)</label>
+                            <input type="number" step="0.01" class="form-control" name="bonus[]" 
+                                   value="{{ transaction.bonus }}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Montant ($)</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ "%.1f"|format(transaction.montant) }}" readonly>
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger remove-transaction">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between">
+        <a href="{{ url_for('routes.factures') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour
+        </a>
+        <button type="submit" form="factureForm" class="btn btn-primary">
+            <i class="fas fa-save me-1"></i> Enregistrer les modifications
+        </button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Ajouter une nouvelle transaction
+    document.getElementById('addTransaction').addEventListener('click', function() {
+        const container = document.getElementById('transactionsContainer');
+        const newItem = document.createElement('div');
+        newItem.className = 'transaction-item mb-3 p-3 border rounded';
+        newItem.innerHTML = `
+            <div class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">Poids (T)</label>
+                    <input type="number" step="0.01" class="form-control" name="poid[]" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Densité (%)</label>
+                    <input type="number" step="0.1" class="form-control" name="densite[]" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Bourse ($)</label>
+                    <input type="number" step="0.01" class="form-control" name="bourse[]" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Bonus ($)</label>
+                    <input type="number" step="0.01" class="form-control" name="bonus[]" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Montant ($)</label>
+                    <input type="text" class="form-control" readonly>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-transaction">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `;
+        container.appendChild(newItem);
+    });
+
+    // Supprimer une transaction
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('remove-transaction')) {
+            e.target.closest('.transaction-item').remove();
+        }
+    });
+
+    // Calcul automatique du montant
+    document.addEventListener('input', function(e) {
+        if (e.target.name && (e.target.name.includes('poid[]') || e.target.name.includes('densite[]') || 
+            e.target.name.includes('bourse[]') || e.target.name.includes('bonus[]'))) {
+            const item = e.target.closest('.transaction-item');
+            const poid = parseFloat(item.querySelector('[name="poid[]"]').value) || 0;
+            const densite = parseFloat(item.querySelector('[name="densite[]"]').value) || 0;
+            const bourse = parseFloat(item.querySelector('[name="bourse[]"]').value) || 0;
+            const bonus = parseFloat(item.querySelector('[name="bonus[]"]').value) || 0;
+            
+            if (poid && densite && bourse) {
+                const prix_unitaire = ((bourse / 3 + bonus) / 92) * densite;
+                const montant = prix_unitaire * poid;
+                item.querySelector('[readonly]').value = montant.toFixed(1);
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

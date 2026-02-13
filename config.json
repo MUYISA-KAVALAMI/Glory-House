@@ -1,0 +1,5 @@
+{
+  "DEBUG": false,
+  "SECRET_KEY": "remplacez_par_une_cle_secrete",
+  "SERVER_NAME": "localhost:5000"
+}

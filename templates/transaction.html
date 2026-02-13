@@ -1,0 +1,636 @@
+{% extends "Base.html" %}
+
+{% block title %}Bordereau de Transaction{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mt-4 text-center text-primary">
+        <i class="fas fa-file-invoice me-2"></i> BORDEREAU DE TRANSACTION
+    </h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show mt-3" role="alert">
+                    <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-triangle' }} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row mt-4 g-3">
+        <!-- Formulaire d'ajout - Style Facture -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-dark">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fas fa-plus-circle me-2"></i> NOUVELLE LIGNE</h5>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('routes.transaction') }}" method="POST" class="needs-validation" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="poid" class="form-label"><strong>POIDS (T)</strong></label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="poid" name="poid" min="0.01" step="0.01" required>
+                                    <span class="input-group-text">T</span>
+                                </div>
+                                <div class="invalid-feedback">Poids requis</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="densite" class="form-label"><strong>TENEUR (%)</strong></label>
+                                <input type="number" step="0.01" class="form-control" id="densite" name="densite" min="0.01" max="100" required>
+                                <div class="invalid-feedback">Teneur 0-100%</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bourse" class="form-label"><strong>PRIX BOURSE</strong></label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" class="form-control" id="bourse" name="bourse" min="0" required>
+                                    <span class="input-group-text">$</span>
+                                </div>
+                                <div class="invalid-feedback">Prix bourse requis</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bonus" class="form-label"><strong>BONUS</strong></label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" class="form-control" id="bonus" name="bonus" min="0" required>
+                                    <span class="input-group-text">$</span>
+                                </div>
+                                <div class="invalid-feedback">Bonus requis</div>
+                            </div>
+                        </div>
+                        <button type="submit" name="ajouter_au_panier" class="btn btn-dark w-100 mt-3">
+                            <i class="fas fa-plus me-2"></i> <strong>AJOUTER AU BORDEREAU</strong>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Statistiques rapides -->
+            <div class="card shadow-sm border-info mt-3">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i> RÉSUMÉ</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h4 class="text-primary">{{ panier|length }}</h4>
+                            <small class="text-muted">LIGNES</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-success">{{ "%.2f"|format(total) }}</h4>
+                            <small class="text-muted">TOTAL $</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panier - Style Facture -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-dark">
+                <div class="card-header bg-dark text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-receipt me-2"></i> <strong>BORDEREAU EN COURS</strong></h5>
+                        <span class="badge bg-light text-dark"><strong>{{ panier|length }} ligne(s)</strong></span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if panier %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm mb-0" style="font-family: 'Courier New', monospace;">
+                                <thead class="table-secondary">
+                                    <tr>
+                                        <th style="width: 15%; padding: 8px 4px; border: 1px solid #000;">POIDS (T)</th>
+                                        <th style="width: 15%; padding: 8px 4px; border: 1px solid #000;">TENEUR (%)</th>
+                                        <th style="width: 15%; padding: 8px 4px; border: 1px solid #000;">BOURSE</th>
+                                        <th style="width: 15%; padding: 8px 4px; border: 1px solid #000;">BONUS</th>
+                                        <th style="width: 20%; padding: 8px 4px; border: 1px solid #000;">PRIX U.</th>
+                                        <th style="width: 15%; padding: 8px 4px; border: 1px solid #000;">MONTANT</th>
+                                        <th style="width: 5%; padding: 8px 4px; border: 1px solid #000;"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in panier %}
+                                    <tr>
+                                        <td style="text-align: right; padding: 6px 4px; border: 1px solid #000;"><strong>{{ "%.2f"|format(item.poid) }}</strong></td>
+                                        <td style="text-align: right; padding: 6px 4px; border: 1px solid #000;"><strong>{{ "%.1f"|format(item.densite) }}</strong></td>
+                                        <td style="text-align: right; padding: 6px 4px; border: 1px solid #000;"><strong>{{ "%.0f"|format(item.bourse) }}</strong></td>
+                                        <td style="text-align: right; padding: 6px 4px; border: 1px solid #000;"><strong>{{ "%.0f"|format(item.bonus) }}</strong></td>
+                                        <td style="text-align: right; padding: 6px 4px; border: 1px solid #000;"><strong>{{ "%.2f"|format(item.prix_unitaire) }}</strong></td>
+                                        <td style="text-align: right; padding: 6px 4px; border: 1px solid #000;"><strong>{{ "%.1f"|format(item.montant) }}</strong></td>
+                                        <td style="text-align: center; padding: 6px 4px; border: 1px solid #000;">
+                                            <button type="button" class="btn btn-warning btn-sm me-1" 
+                                                data-bs-toggle="modal" data-bs-target="#editItemModal"
+                                                data-item-id="{{ item.id }}"
+                                                data-poid="{{ item.poid }}"
+                                                data-densite="{{ item.densite }}"
+                                                data-bourse="{{ item.bourse }}"
+                                                data-bonus="{{ item.bonus }}"
+                                                title="Modifier">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-danger btn-sm"
+                                                    data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                                    data-panier-id="{{ item.id }}"
+                                                    title="Supprimer">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot class="table-dark">
+                                    <tr>
+                                        <td colspan="5" style="text-align: right; padding: 8px 4px; border: 1px solid #000;">
+                                            <strong>TOTAL GÉNÉRAL :</strong>
+                                        </td>
+                                        <td colspan="2" style="text-align: right; padding: 8px 4px; border: 1px solid #000;">
+                                            <strong>{{ "%.2f"|format(total) }} $</strong>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        
+                        <div class="card-footer bg-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmEmptyCartModal">
+                                    <i class="fas fa-broom me-2"></i> EFFACER LE BORDEREAU
+                                </button>
+                                
+                                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#finaliserModal">
+                                    <i class="fas fa-stamp me-2"></i> VALIDER LA TRANSACTION
+                                </button>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light text-center py-5 m-3">
+                            <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+                            <p class="mb-0"><strong>AUCUNE LIGNE DANS LE BORDEREAU</strong></p>
+                            <small class="text-muted">Ajoutez des transactions ci-contre</small>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouton dernière facture -->
+    {% if last_facture_id %}
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <button type="button" class="btn btn-info" onclick="showFactureModal({{ last_facture_id }})">
+                <i class="fas fa-print me-2"></i> IMPRIMER LA DERNIÈRE FACTURE (N°{{ last_facture_id|string|rjust(5, '0') }})
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Modal Finalisation - Style Facture -->
+    <div class="modal fade" id="finaliserModal" tabindex="-1" aria-labelledby="finaliserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title" id="finaliserModalLabel">
+                        <i class="fas fa-stamp me-2"></i> VALIDATION DE TRANSACTION
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{{ url_for('routes.transaction') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="fournisseur" class="form-label"><strong>INFORMATION CLIENT</strong></label>
+                            <input type="text" name="fournisseur" id="fournisseur" class="form-control" placeholder="Nom du client" required>
+                        </div>
+                        <div class="alert alert-secondary">
+                            <div class="row">
+                                <div class="col-6">
+                                    <strong>Nombre de lignes :</strong> {{ panier|length }}
+                                </div>
+                                <div class="col-6 text-end">
+                                    <strong>Montant total :</strong> {{ "%.2f"|format(total) }} $
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ANNULER</button>
+                        <button type="submit" name="finaliser_transaction" class="btn btn-success">
+                            <i class="fas fa-check me-2"></i> CONFIRMER LA TRANSACTION
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmation Vidage -->
+    <div class="modal fade" id="confirmEmptyCartModal" tabindex="-1" aria-labelledby="confirmEmptyCartModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="confirmEmptyCartModalLabel">
+                        <i class="fas fa-exclamation-triangle me-2"></i> CONFIRMATION
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">Êtes-vous sûr de vouloir effacer complètement le bordereau ?</p>
+                    <small class="text-muted">Cette action est irréversible.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ANNULER</button>
+                    <form action="{{ url_for('routes.transaction') }}" method="POST" class="d-inline">
+                        <button type="submit" name="vider_panier" class="btn btn-danger">
+                            OUI, EFFACER
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmation Suppression -->
+    <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title" id="confirmDeleteModalLabel">
+                        <i class="fas fa-exclamation-triangle me-2"></i> CONFIRMATION
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Êtes-vous sûr de vouloir supprimer cette ligne du bordereau ?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ANNULER</button>
+                    <form id="deleteItemForm" action="{{ url_for('routes.transaction') }}" method="POST" class="d-inline">
+                        <input type="hidden" name="panier_id" id="deletePanierId">
+                        <button type="submit" name="supprimer_du_panier" class="btn btn-danger">
+                            OUI, SUPPRIMER
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Facture -->
+    <div class="modal fade" id="factureModal" tabindex="-1" aria-labelledby="factureModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 80mm;">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="factureModalLabel">
+                        <i class="fas fa-receipt me-2"></i> VOTRE FACTURE
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div id="facture_content_thermal" class="facture-thermal px-3 py-2" style="font-family: 'Courier New', monospace; font-size: 11px;">
+                        <div class="text-center p-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Chargement...</span>
+                            </div>
+                            <p class="mt-2">Chargement de la facture...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">FERMER</button>
+                    <button type="button" class="btn btn-primary" onclick="imprimerFactureModal()">
+                        <i class="fas fa-print me-2"></i> IMPRIMER
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Édition Article -->
+    <div class="modal fade" id="editItemModal" tabindex="-1" aria-labelledby="editItemModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-white">
+                    <h5 class="modal-title" id="editItemModalLabel">
+                        <i class="fas fa-edit me-2"></i> MODIFIER LA LIGNE
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editItemForm" action="{{ url_for('routes.transaction') }}" method="POST">
+                    <div class="modal-body">
+                        <input type="hidden" name="panier_id" id="editPanierId">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="editPoid" class="form-label"><strong>POIDS (T)</strong></label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="editPoid" name="poid" min="0.01" step="0.01" required>
+                                    <span class="input-group-text">T</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="editDensite" class="form-label"><strong>TENEUR (%)</strong></label>
+                                <input type="number" step="0.01" class="form-control" id="editDensite" name="densite" min="0.01" max="100" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="editBourse" class="form-label"><strong>PRIX BOURSE</strong></label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" class="form-control" id="editBourse" name="bourse" min="0" required>
+                                    <span class="input-group-text">$</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="editBonus" class="form-label"><strong>BONUS</strong></label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" class="form-control" id="editBonus" name="bonus" min="0" required>
+                                    <span class="input-group-text">$</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ANNULER</button>
+                        <button type="submit" name="modifier_article" class="btn btn-warning">
+                            ENREGISTRER
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Gestion du modal d'édition d'article
+        const editItemModal = document.getElementById('editItemModal');
+        editItemModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const panierId = button.getAttribute('data-item-id');
+            const poid = button.getAttribute('data-poid');
+            const densite = button.getAttribute('data-densite');
+            const bourse = button.getAttribute('data-bourse');
+            const bonus = button.getAttribute('data-bonus');
+            
+            document.getElementById('editPanierId').value = panierId;
+            document.getElementById('editPoid').value = poid;
+            document.getElementById('editDensite').value = densite;
+            document.getElementById('editBourse').value = bourse;
+            document.getElementById('editBonus').value = bonus;
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+            confirmDeleteModal.addEventListener('show.bs.modal', function (event) {
+                const button = event.relatedTarget; 
+                const panierId = button.getAttribute('data-panier-id'); 
+                const modalPanierIdInput = confirmDeleteModal.querySelector('#deletePanierId');
+                modalPanierIdInput.value = panierId;
+            });
+
+            // Afficher le modal de facture si 'facture_data_for_modal' est disponible après une soumission
+            {% if facture_data_for_modal %}
+                const factureData = {{ facture_data_for_modal | tojson }};
+                populateFactureModal(factureData);
+                var factureModal = new bootstrap.Modal(document.getElementById('factureModal'));
+                factureModal.show();
+            {% endif %}
+        });
+
+        // Fonction pour peupler le contenu du modal de facture (version renforcée)
+        function populateFactureModal(data) {
+            const factureContentDiv = document.getElementById('facture_content_thermal');
+            const factureObj = data.facture_obj;
+            const transactionsList = data.transactions_list;
+            const qrCode = data.qr_code;
+            const montantLettres = data.montant_lettres;
+
+            let transactionsHtml = '';
+            let totalPoids = 0;
+            
+            transactionsList.forEach(item => {
+                totalPoids += item.poid;
+                transactionsHtml += `
+                    <tr>
+                        <td style="text-align: right; padding: 2px 1px; font-size: 12px; border-right: 1px solid #000; font-weight: bold;">${item.poid.toFixed(2)}</td>
+                        <td style="text-align: center; padding: 2px 1px; font-size: 12px; border-right: 1px solid #000; font-weight: bold;">${item.densite.toFixed(1)}%</td>
+                        <td style="text-align: right; padding: 2px 1px; font-size: 12px; border-right: 1px solid #000; font-weight: bold;">${item.bourse.toFixed(0)}</td>
+                        <td style="text-align: right; padding: 2px 1px; font-size: 12px; border-right: 1px solid #000; font-weight: bold;">${item.prix_unitaire.toFixed(2)}</td>
+                        <td style="text-align: right; padding: 2px 1px; font-size: 12px; font-weight: bold;">${item.montant.toFixed(1)}</td>
+                    </tr>
+                `;
+            });
+
+            factureContentDiv.innerHTML = `
+                <!-- En-tête renforcé -->
+                <div style="border-bottom: 2px solid #000; padding: 4px 0; margin-bottom: 4px;">
+                    <div class="text-center">
+                        <h4 style="font-size: 14px; font-weight: bold; margin: 2px 0; text-transform: uppercase;">GLORY HOUSE</h4>
+                    </div>
+                </div>
+
+                <!-- Info facture renforcée -->
+                <div style="border-bottom: 1px solid #000; padding: 3px 0; margin-bottom: 4px;">
+                    <p style="font-size: 12px; font-weight: bold; margin: 1px 0; text-align: center; text-transform: uppercase;">
+                        FACTURE N° FAC-${String(factureObj.id).padStart(5, '0')}
+                    </p>
+                    <p style="font-size: 11px; margin: 1px 0; text-align: center; font-weight: bold;">${factureObj.date}</p>
+                </div>
+
+                <!-- Client renforcé -->
+                <div style="border-bottom: 1px solid #000; padding: 3px 0; margin-bottom: 4px;">
+                    <p style="font-size: 11px; margin: 1px 0; font-weight: bold;">
+                        <span style="text-decoration: underline;">CLIENT:</span> ${factureObj.fournisseur.toUpperCase()}
+                    </p>
+                </div>
+
+                <!-- Tableau renforcé -->
+                <div style="margin-bottom: 4px;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #000;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #000; background: #f0f0f0;">
+                                <th style="text-align: center; padding: 2px 1px; width: 18%; border-right: 1px solid #000; font-weight: bold;">POIDS</th>
+                                <th style="text-align: center; padding: 2px 1px; width: 15%; border-right: 1px solid #000; font-weight: bold;">TENEUR</th>
+                                <th style="text-align: center; padding: 2px 1px; width: 15%; border-right: 1px solid #000; border-bottom: 2px solid #000; font-weight: bold;">BRS</th>
+                                <th style="text-align: center; padding: 2px 1px; width: 26%; border-right: 1px solid #000; font-weight: bold;">P.U</th>
+                                <th style="text-align: center; padding: 2px 1px; width: 26%; font-weight: bold;">MONTANT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${transactionsHtml}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Totaux renforcés -->
+                <div style="border: 2px solid #000; padding: 3px; margin-bottom: 4px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; margin: 2px 0;">
+                        <span style="font-weight: bold;">POIDS TOTAL:</span>
+                        <span style="font-weight: bold;">${totalPoids.toFixed(2)} T</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 13px; margin: 3px 0; padding-top: 3px; border-top: 2px solid #000;">
+                        <span style="font-weight: bold; text-transform: uppercase;">TOTAL À PAYER:</span>
+                        <span style="font-weight: bold; font-size: 14px;">${parseFloat(factureObj.cash).toFixed(1)} $</span>
+                    </div>
+                </div>
+
+                <!-- Montant en lettres renforcé -->
+                <div style="border: 1px solid #000; padding: 3px; margin-bottom: 4px;">
+                    <p style="font-size: 10px; margin: 1px 0; font-weight: bold; text-decoration: underline;">MONTANT EN LETTRES:</p>
+                    <p style="font-size: 10px; margin: 1px 0; font-style: italic; font-weight: bold; line-height: 1.2;">${montantLettres}</p>
+                </div>
+
+                ${qrCode ? `
+                <!-- QR code renforcé -->
+                <div style="border: 1px dashed #000; padding: 3px; margin-bottom: 4px; text-align: center;">
+                    <img src="data:image/png;base64,${qrCode}" alt="QR Code" style="max-width: 40px; height: auto; border: 1px solid #000;">
+                    <p style="font-size: 9px; margin: 1px 0; font-weight: bold;">CODE VÉRIFICATION</p>
+                </div>
+                ` : ''}
+
+                <!-- Signatures renforcées -->
+                <div style="border: 1px solid #000; padding: 3px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 10px;">
+                        <div style="width: 45%; text-align: center;">
+                            <div style="border-top: 2px solid #000; width: 80%; margin: 0 auto; padding-top: 15px;"></div>
+                            <p style="margin-top: 2px; font-weight: bold; text-transform: uppercase;">Client</p>
+                        </div>
+                        <div style="width: 45%; text-align: center;">
+                            <div style="border-top: 2px solid #000; width: 80%; margin: 0 auto; padding-top: 15px;"></div>
+                            <p style="margin-top: 2px; font-weight: bold; text-transform: uppercase;">GLORY HOUSE</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pied de page renforcé -->
+                <div class="text-center" style="margin-top: 4px; border-top: 1px solid #ccc; padding-top: 2px;">
+                    <p style="font-size: 8px; margin: 1px 0; font-weight: bold; color: #666;">
+                        Merci de votre confiance et à bientôt !
+                    </p>
+                </div>
+            `;
+        }
+
+        // Fonction pour afficher une facture spécifique via AJAX
+        async function showFactureModal(factureId) {
+            try {
+                document.getElementById('facture_content_thermal').innerHTML = `
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <p class="mt-2">Chargement de la facture...</p>
+                    </div>
+                `;
+                
+                const modal = new bootstrap.Modal(document.getElementById('factureModal'));
+                modal.show();
+
+                const response = await fetch(`/afficher_facture/${factureId}`);
+                if (!response.ok) {
+                    throw new Error(`Erreur HTTP: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                populateFactureModal(data);
+
+            } catch (error) {
+                console.error("Erreur lors du chargement de la facture :", error);
+                document.getElementById('facture_content_thermal').innerHTML = `
+                    <div class="alert alert-danger text-center py-4">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <p class="mb-0">Impossible de charger la facture. Veuillez réessayer.</p>
+                        <p class="mb-0 text-muted small">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Fonction d'impression renforcée
+        function imprimerFactureModal() {
+            const printContent = document.getElementById('facture_content_thermal').cloneNode(true);
+
+            const printWindow = window.open('', '', 'width=80mm,height=600');
+            printWindow.document.write('<html><head><title>Facture</title>');
+            printWindow.document.write('<style>');
+            printWindow.document.write(`
+                @page {
+                    size: 80mm auto;
+                    margin: 1mm;
+                }
+                body {
+                    width: 78mm;
+                    margin: 0 auto;
+                    padding: 0;
+                    font-family: 'Courier New', monospace;
+                    font-size: 10px;
+                    color: #000;
+                    background: white;
+                    line-height: 1.1;
+                    font-weight: bold;
+                }
+                .facture-thermal {
+                    padding: 1mm;
+                }
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin: 1px 0;
+                    border: 1px solid #000 !important;
+                }
+                th, td {
+                    padding: 1px;
+                    text-align: right;
+                    border: none;
+                    font-size: 10px;
+                    font-weight: bold;
+                }
+                th:nth-child(2), td:nth-child(2) {
+                    text-align: center;
+                }
+                th {
+                    border-bottom: 2px solid #000;
+                    background: #f0f0f0;
+                }
+                .text-center { text-align: center; }
+                .text-right { text-align: right; }
+                strong { font-weight: bold; }
+                h4 { 
+                    font-size: 13px; 
+                    margin: 1px 0; 
+                    font-weight: bold;
+                }
+                p { 
+                    margin: 1px 0; 
+                    font-weight: bold;
+                }
+                img { 
+                    display: block; 
+                    margin: 1px auto; 
+                    max-width: 35px;
+                    border: 1px solid #000;
+                }
+                div[style*="border"] {
+                    margin-bottom: 2px;
+                }
+                /* Styles pour les séparateurs */
+                td[style*="border-right"], th[style*="border-right"] {
+                    border-right: 1px solid #000 !important;
+                }
+                /* Styles pour les fonds */
+                div[style*="background"] {
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
+            `);
+            printWindow.document.write('</style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write('<div class="facture-thermal">');
+            printWindow.document.write(printContent.innerHTML);
+            printWindow.document.write('</div>');
+            printWindow.document.write('<script>window.onload = function() { window.print(); setTimeout(() => window.close(), 500); };<\/script>');
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+        }
+    </script>
+</div>
+{% endblock %}

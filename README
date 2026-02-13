@@ -1,0 +1,274 @@
+Cabinet de Négociant d'Or
+Bienvenue dans l'application "Cabinet de Négociant d'Or" ! Cet outil est conçu pour vous aider à gérer facilement et efficacement toutes les opérations de votre activité de négoce d'or. Que ce soit pour enregistrer des transactions, suivre les dettes, gérer votre caisse ou administrer les accès de vos employés, cette application est faite pour vous.
+
+Table des Matières
+À quoi sert cette application ?
+
+Comment ça marche ? (Technologies)
+
+Premiers Pas : Démarrage de l'Application
+
+3.1. Prérequis
+
+3.2. Lancer l'Application
+
+Utilisation de l'Application au Quotidien
+
+4.1. Connexion
+
+4.2. Le Tableau de Bord (Accueil)
+
+4.3. Gérer les Transactions d'Or
+
+4.4. Gérer les Dettes et les Paiements
+
+4.5. Gérer la Caisse
+
+4.6. Gérer les Utilisateurs (pour les Administrateurs)
+
+4.7. Mon Profil
+
+4.8. Changer le Thème (Clair/Sombre)
+
+4.9. Se Déconnecter
+
+Comprendre les Rôles et Permissions
+
+Besoin d'Aide ?
+
+1. À quoi sert cette application ?
+Cette application est votre assistant numérique pour le négoce d'or. Elle vous permet de :
+
+Enregistrer les achats d'or : Suivez précisément chaque transaction, calculez automatiquement les montants et générez des factures claires avec un code QR.
+
+Gérer les dettes : Enregistrez qui vous doit de l'argent, suivez les remboursements et imprimez des reçus pour chaque opération.
+
+Contrôler votre caisse : Enregistrez toutes les entrées et sorties d'argent pour connaître votre solde en temps réel.
+
+Gérer vos employés : Créez des comptes pour chaque membre de votre équipe et définissez ce qu'ils peuvent faire dans l'application.
+
+Visualiser l'activité : Un tableau de bord simple vous donne un aperçu rapide de votre activité.
+
+2. Comment ça marche ? (Technologies)
+L'application est conçue pour être simple à utiliser. Elle est construite avec des technologies modernes qui assurent sa fiabilité et sa facilité d'utilisation :
+
+Interface Moderne : Des menus clairs, des boutons intuitifs et un design agréable qui s'adapte à la taille de votre écran (ordinateur, tablette, téléphone).
+
+Base de Données Robuste : Toutes vos informations sont stockées en toute sécurité pour que vous puissiez les retrouver à tout moment.
+
+Fonctionnalités Intelligentes : Calculs automatiques, génération de documents imprimables (factures, reçus) et graphiques pour vous aider à prendre des décisions.
+
+3. Premiers Pas : Démarrage de l'Application
+Cette section vous explique comment lancer l'application sur votre ordinateur.
+
+3.1. Prérequis
+Système d'exploitation : L'application est compatible avec les systèmes d'exploitation Windows, macOS ou Linux.
+
+Fichier exécutable : Vous devez avoir reçu le fichier exécutable de l'application (par exemple, negoce_or.exe sur Windows, ou un fichier sans extension sur macOS/Linux).
+
+3.2. Lancer l'Application
+Localisez le fichier : Trouvez le fichier exécutable de l'application sur votre ordinateur.
+
+Double-cliquez : Double-cliquez simplement sur le fichier exécutable.
+
+Ouverture du navigateur : L'application démarrera en arrière-plan et ouvrira automatiquement votre navigateur web par défaut à la page de connexion. Si le navigateur ne s'ouvre pas, vous pouvez copier l'adresse affichée dans la fenêtre de la console (généralement http://127.0.0.1:5000/) et la coller dans la barre d'adresse de votre navigateur.
+
+Félicitations ! L'application est maintenant lancée et prête à être utilisée.
+
+4. Utilisation de l'Application au Quotidien
+Une fois l'application lancée et ouverte dans votre navigateur, suivez ces étapes pour commencer à l'utiliser.
+
+4.1. Connexion
+Page de Connexion : Dès que l'application s'ouvre, vous verrez la page de connexion.
+
+Vos Identifiants :
+
+Entrez votre Nom d'utilisateur.
+
+Entrez votre Mot de passe.
+
+Se connecter : Cliquez sur le bouton "Se connecter" ().
+
+Si c'est votre première utilisation et que vous n'avez pas encore d'identifiants, veuillez contacter votre administrateur système pour obtenir un compte.
+
+4.2. Le Tableau de Bord (Accueil)
+Après vous être connecté, vous arriverez sur le Tableau de Bord. C'est votre page d'accueil qui vous donne un aperçu rapide de l'activité :
+
+Statistiques Clés : Des grandes cartes affichent les informations importantes du jour (transactions, dettes, solde de caisse).
+
+Actions Rapides : Des boutons vous permettent d'accéder directement aux fonctions les plus utilisées :
+
+Nouvelle Transaction ()
+
+Caisse ()
+
+Dettes ()
+
+Activités Récentes : Des listes affichent les dernières transactions et dettes en cours. Vous pouvez cliquer sur les éléments pour voir plus de détails.
+
+Graphiques : Des graphiques vous montrent l'évolution de votre activité sur les 7 derniers jours. Vous pouvez choisir de voir les transactions, les dettes ou la caisse.
+
+4.3. Gérer les Transactions d'Or
+Pour enregistrer un nouvel achat d'or :
+
+Accès : Dans le menu de gauche (barre latérale), cliquez sur Transactions, puis Gérer les Transactions.
+
+Ajouter un Article au Panier :
+
+Remplissez les champs : Poids (T) (en tonnes), Teneur (%) (pureté), Prix bourse ($) (prix de l'or sur le marché), Bonus ($) (un montant supplémentaire si applicable).
+
+Cliquez sur le bouton Ajouter au panier ().
+
+L'article apparaît dans le "Panier" à droite. Le prix unitaire et le montant total sont calculés automatiquement.
+
+Modifier / Supprimer un Article du Panier :
+
+Dans le panier, utilisez les boutons Modifier () pour ajuster un article, ou Supprimer () pour le retirer.
+
+Le bouton Vider le panier () supprime tous les articles.
+
+Finaliser la Transaction :
+
+Quand le panier est prêt, cliquez sur Finaliser la Transaction ().
+
+Une petite fenêtre s'ouvre : entrez le Nom du client.
+
+Cliquez sur Confirmer la Transaction ().
+
+La transaction est enregistrée et une facture est générée. Elle s'affiche automatiquement dans une fenêtre que vous pouvez imprimer.
+
+Voir l'Historique des Transactions
+Accès : Dans le menu de gauche, cliquez sur Transactions, puis Rapport des transactions.
+
+Filtrer et Rechercher :
+
+Utilisez les champs Date début, Date fin, Fournisseur pour trouver des transactions spécifiques.
+
+Le champ Recherche globale vous permet de taper n'importe quel mot-clé (par exemple, un nom de client, un montant) pour filtrer le tableau.
+
+Cliquez sur Filtrer () pour appliquer, ou Réinitialiser () pour tout effacer.
+
+Statistiques : En bas du tableau, vous verrez des totaux et moyennes calculés pour les transactions affichées (Poids Total, Densité Moyenne, Montant Total, etc.).
+
+Gérer les Factures
+Accès : Dans le menu de gauche, cliquez sur Transactions, puis Rapport des Factures.
+
+Visualiser : Cliquez sur l'icône œil () à côté d'une facture pour voir ses détails et l'imprimer.
+
+Modifier : Cliquez sur l'icône crayon () pour modifier une facture. Vous pouvez changer le nom du client et même ajuster les détails de chaque article qui compose la facture. N'oubliez pas de Enregistrer vos modifications.
+
+4.4. Gérer les Dettes et les Paiements
+Cette section vous aide à suivre l'argent que l'on vous doit.
+
+Accès : Dans le menu de gauche, cliquez sur Dettes, puis Gérer les Dettes.
+
+Ajouter une Nouvelle Dette :
+
+Remplissez le Nom du Débiteur et le Montant de la Dette ($).
+
+Cliquez sur Enregistrer la Dette (). Un reçu d'octroi de dette peut être imprimé.
+
+Enregistrer un Paiement :
+
+Dans la "Liste des Dettes", trouvez la dette concernée.
+
+Cliquez sur le bouton Enregistrer un paiement ().
+
+Dans la fenêtre qui apparaît, entrez le Montant du Paiement ($).
+
+Cliquez sur Confirmer le Paiement (). Le solde dû sera mis à jour.
+
+Augmenter une Dette :
+
+Dans la "Liste des Dettes", cliquez sur le bouton Augmenter la dette ().
+
+Entrez le Montant à ajouter ($) et confirmez.
+
+Imprimer un Reçu :
+
+Cliquez sur l'icône imprimante () à côté d'une dette ou d'un paiement dans l'historique pour imprimer le reçu correspondant.
+
+Filtrer les Dettes et Paiements : Utilisez les filtres par nom, statut (pour les dettes) ou date/montant (pour les paiements) pour trouver rapidement ce que vous cherchez.
+
+4.5. Gérer la Caisse
+Pour suivre les mouvements d'argent de votre caisse :
+
+Accès : Dans le menu de gauche, cliquez sur Caisse.
+
+Solde Actuel : Le solde de votre caisse est affiché clairement en haut de la page.
+
+Ajouter une Transaction de Caisse :
+
+Choisissez le Type de transaction : Entrée (argent qui rentre) ou Sortie (argent qui sort).
+
+Entrez le Montant.
+
+Ajoutez une Description (ex: "Achat fournitures de bureau", "Vente d'un lingot").
+
+Cliquez sur Ajouter ().
+
+Historique des Transactions : Le tableau en bas affiche toutes les transactions de caisse.
+
+Utilisez les filtres Rechercher, Date de début, Date de fin et Type pour trouver des transactions spécifiques.
+
+Cliquez sur Réinitialiser les filtres () pour effacer vos critères de recherche.
+
+Le bouton Imprimer () vous permet d'imprimer l'historique affiché.
+
+4.6. Gérer les Utilisateurs (pour les Administrateurs)
+(Cette section n'est visible et accessible que si vous avez les permissions d'administrateur.)
+
+Accès : Dans le menu de gauche, cliquez sur Utilisateurs.
+
+Ajouter un Utilisateur :
+
+Remplissez le formulaire "Ajouter un Utilisateur" avec le Nom de l'utilisateur, un Mot de passe et choisissez son Rôle (Administrateur, Négociant, Financier, Caissier).
+
+Cliquez sur Ajouter ().
+
+Modifier un Utilisateur :
+
+Dans la "Liste des Utilisateurs", cliquez sur Modifier () à côté de l'utilisateur concerné.
+
+Vous pouvez changer son nom, son rôle ou définir un nouveau mot de passe (laissez le champ vide si vous ne voulez pas le changer).
+
+Cliquez sur Enregistrer ().
+
+Supprimer un Utilisateur :
+
+Cliquez sur Supprimer () à côté de l'utilisateur. Confirmez la suppression.
+
+Modifier les Permissions :
+
+Cliquez sur le bouton Voir/Modifier les permissions () à côté de l'utilisateur.
+
+Une fenêtre s'ouvre avec une liste de permissions. Cochez ou décochez les cases pour donner ou retirer des droits spécifiques à cet utilisateur.
+
+Cliquez sur Enregistrer ().
+
+4.7. Mon Profil
+Cliquez sur votre nom d'utilisateur en haut à droite de l'écran, puis sélectionnez Profil.
+
+Vous pouvez modifier votre nom d'utilisateur et votre mot de passe personnel.
+
+4.8. Changer le Thème (Clair/Sombre)
+En haut à droite de l'écran, cliquez sur l'icône lune () ou soleil () pour basculer entre le thème clair et le thème sombre de l'application. Votre choix sera mémorisé pour la prochaine fois.
+
+4.9. Se Déconnecter
+Pour quitter votre session, cliquez sur votre nom d'utilisateur en haut à droite de l'écran, puis sélectionnez Déconnexion ().
+
+5. Comprendre les Rôles et Permissions
+L'application utilise des rôles pour définir ce que chaque utilisateur peut faire :
+
+Administrateur : A un accès complet à toutes les fonctions de l'application, y compris la gestion des autres utilisateurs.
+
+Négociant : Peut enregistrer de nouvelles transactions d'or et consulter les rapports de transactions.
+
+Financier : Peut gérer les dettes et les paiements, ainsi que la caisse. Il peut aussi consulter les rapports liés à ces sections.
+
+Caissier : Peut uniquement gérer les entrées et sorties d'argent de la caisse et consulter son historique.
+
+Chaque rôle a des permissions par défaut, mais un administrateur peut les ajuster spécifiquement pour chaque utilisateur.
+
+6. Besoin d'Aide ?
+Si vous rencontrez des difficultés, avez des questions ou souhaitez signaler un problème, veuillez contacter votre administrateur système ou le support technique de l’application au +243 971363184, muykav@gmail.com .
